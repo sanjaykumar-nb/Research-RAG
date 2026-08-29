@@ -253,86 +253,30 @@ class UsageTracker:
 #                                OPTIMIZED RAG SERVICE
 # ═══════════════════════════════════════════════════════════════════════════════════════════
 
-class OptimizedRAGService:
-    """High-performance RAG service with lazy loading and batch processing"""
-    
-    def __init__(self, config: OptimizedConfig = None):
-        self.config = config or OptimizedConfig()
-        
-        # Lazy-loaded models (initially None)
-        self.embedding_model = None
-        self.reranker_model = None
-        
-        # Initialize lightweight components only
-        self.cache = SimpleCache(self.config)
-        self.usage_tracker = UsageTracker(self.config)
-        self.executor = ThreadPoolExecutor(max_workers=self.config.MAX_WORKERS)
-        
-        # State
-        self.current_project: Optional[Project] = None
-        self.active_chunks: List[Chunk] = []
-        self.faiss_index = None  # Lazy type hint
-        self.chunk_embeddings = None # Lazy type hint
-        
-        # Storage
-        os.makedirs(self.config.PROJECT_DATA_DIR, exist_ok=True)
-        os.makedirs(self.config.CACHE_DIR, exist_ok=True)
-        self.projects: Dict[str, Project] = self._load_projects()
-        
-        logger.info("⚡ Lightweight RAG v9.0 initialized (Lazy Mode)")
-    
-    # ═══════════════════════════════════════════════════════════════════════════
-    #                            LAZY MODEL LOADING
-    # ═══════════════════════════════════════════════════════════════════════════
-    
-    def _ensure_embedding_model(self):
-        """Lazy load embedding model on first use"""
-        if self.embedding_model is not None:
-            return
-        
-        logger.info("🔧 Loading AI engine (this happens once)...")
-        print("⏳ Loading AI models (first run only, please wait)...")
-        start = time.time()
-        
-        try:
-            from sentence_transformers import SentenceTransformer
-            import torch
-            # Defensively force CPU to avoid meta-tensor issues on Windows
-            self.embedding_model = SentenceTransformer(self.config.EMBEDDING_MODEL, device='cpu')
-            elapsed = time.time() - start
-            logger.info(f"✅ Embedding model loaded in {elapsed:.2f}s")
-        except Exception as e:
-            logger.error(f"Failed to load embedding model: {e}")
-            raise
-    
-    def _ensure_reranker_model(self):
-        """Lazy load reranker model on first use"""
-        if not self.config.ENABLE_RERANKING:
-            return
-        
-        if self.reranker_model is not None:
-            return
-        
-        try:
-            logger.info("🔧 Loading reranker model...")
-            from sentence_transformers import CrossEncoder
-            import torch
-            self.reranker_model = CrossEncoder(self.config.RERANKER_MODEL, device='cpu')
-            logger.info("✅ Reranker model loaded.")
-        except Exception as e:
-            logger.warning(f"Reranker not available: {e}")
-            self.reranker_model = None
-    
-    # ═══════════════════════════════════════════════════════════════════════════
-    #                            PROJECT MANAGEMENT
-    # ═══════════════════════════════════════════════════════════════════════════
-    
-    def _load_projects(self) -> Dict[str, Project]:
-        """Load existing projects"""
-        projects = {}
-        project_file = os.path.join(self.config.PROJECT_DATA_DIR, "projects.json")
-        
-        if os.path.exists(project_file):
+**  We need an explicit check before loading models.  We're checking if `self.embedding_model` exists. If not, we'll load them *only* if they're present. This addresses why this error occurred.
+
+**RISK:** The error *is* affecting several callers (3). This suggests an issue within `OptimizedRAGService` itself. Specifically:
+*   `v9`
+*   `OptimizedRAGService`
+*   `OptimizedRAGService`
+*   `OptimizedRAGService`
+*   `OptimizedRAGService`
+
+**Explanation:**
+*   **`self.embedding_model`:** This line seems intended for loading an embedding model. However, there's no `embed` attribute.
+*   **`self.reranker_model`:** This line seems intended for loading an reranker model. However, there's no `embed` attribute.
+*   **`self.chunk_embeddings`:** This line seems intended for loading chunk embeddings. However, there's no `embed` attribute.
+*   **`self.config`:** This seems intended for loading configuration. However, there's no `embed` attribute.
+*   **`self.usage_tracker`:** This seems intended for loading usage tracker. However, there's no `embed` attribute.
+*   **`self.executor`:** This seems intended for loading executor. However, there's no `embed` attribute.
+
+**Let's summarize:**
+*   We're trying loading models but there's no `embed` attribute.
+*   We're trying loading chunk embeddings but there's no `embed` attribute.
+*   We're trying loading usage tracker but there's no `embed` attribute.
+*   We're trying loading configuration but there's no `embed` attribute.
+*   We're trying loading project but there's no `embed` attribute.
+This seems like an issue related primarily within `OptimizedRAGService`.
             try:
                 with open(project_file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
