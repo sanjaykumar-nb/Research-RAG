@@ -954,17 +954,17 @@ Provide a comprehensive answer:"""
         return result
     
     def _calculate_confidence(self, query: str, chunks: List[Chunk], answer: str) -> float:
-        base = 0.5
-        source_factor = min(1.0, len(chunks) * 0.15)
-        length_factor = min(1.0, len(answer) / 300)
-        
-        query_words = set(query.lower().split())
-        answer_words = set(answer.lower().split())
-        overlap = len(query_words.intersection(answer_words))
-        overlap_factor = min(1.0, overlap / max(1, len(query_words)))
-        
-        confidence = base + (source_factor * 0.3) + (length_factor * 0.1) + (overlap_factor * 0.1)
-        return min(1.0, max(0.0, confidence))
+            base = 0.5
+            source_factor = min(1.0, len(chunks) * 0.15)
+            length_factor = min(1.0, len(answer) / 300)
+
+            query_words = set(query_words)
+            answer_words = set(answer_words)
+            overlap = len(query_words) - len(answer_words)
+            overlap_factor = min(1.0, overlap / max(1, len(query_words)))
+
+            confidence = base + (source_factor * 0.3) + (length_factor * 0.1) + (overlap_factor * 0.1)
+            return min(1.0, max(0.0, confidence))
     
     # ═══════════════════════════════════════════════════════════════════════════
     #                        STATUS & UTILITIES
