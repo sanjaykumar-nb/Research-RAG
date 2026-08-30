@@ -1004,84 +1004,147 @@ Provide a comprehensive answer:"""
 
 async def run_cli():
     """Optimized CLI interface"""
-    
-    print("\n" + "="*70)
+
+    print("\n" + "=" * 70)
     print("🚀 LIGHTWEIGHT RAG v9.0")
     print("Zero-lag Startup | Crash Protection | Lazy Loading")
-    print("="*70)
-    
+    print("=" * 70)
+
     try:
         config = OptimizedConfig()
         rag = OptimizedRAGService(config)
         print("\n✅ System ready! (Heavy imports will load on first use)")
     except Exception as e:
-        print(f"\n❌ Initialization error: {e}")
+        print(f"❌ Initialization error: {e}")
         return
-    
+
     while True:
         try:
             # Project selection
-            print("\n" + "="*70)
+            print("\n" + "=" * 70)
             print("📁 PROJECT MANAGEMENT")
-            print("="*70)
-            
+            print("=" * 70)
+
             projects = rag.list_projects()
-            
+
             if projects:
-                print(f"\n📂 Available Projects:")
+                print("📂 Available Projects:")
                 for i, name in enumerate(projects, 1):
                     info = rag.get_project_info(name)
                     domain = f" ({info['domain']})" if info and info['domain'] else ""
                     pdfs = info['total_pdfs'] if info else 0
                     chunks = info['total_chunks'] if info else 0
-                    print(f"   {i}. {name}{domain} - {pdfs} PDFs, {chunks} chunks")
-                
-                print(f"   {len(projects) + 1}. ➕ Create new project")
-                print(f"   {len(projects) + 2}. 🔍 System status")
-                print(f"   {len(projects) + 3}. ❌ Exit")
-                
-                choice = input(f"\n📋 Select (1-{len(projects) + 3}): ").strip()
-                
+                    print(f"    {i}. {name}{domain} - {pdfs} PDFs, {chunks} chunks")
+
+                print("    {0}. {1}. {2}{3} {4} {5}".format(
+                    len(projects) + 1,
+                    "➕",
+                    "Create new project",
+                    " ",
+                    "  ĠâĿĹ",
+                    " ",
+                    len(projects) + 2
+                ))
+                print("    {0}. {1}. {2}{3} {4} {5}".format(
+                    len(projects) + 2,
+                    "🔍",
+                    "System status",
+                    " ",
+                    "  ĠâĿĹ",
+                    " ",
+                    len(projects) + 3
+                ))
+                print("    {0}. {1}. {2}{3} {4} {5}".format(
+                    len(projects) + 3,
+                    "❌",
+                    "Exit",
+                    " ",
+                    "  ĠâĿĹ",
+                    " "
+                ))
+
+                choice = input("📋 Select (1-{0}): ".format(len(projects) + 3)).strip()
+
                 try:
                     choice_num = int(choice)
-                    if 1 <= choice_num <= len(projects):
+                    if 1 <= choice_num <= len(projects) + 3:
                         if rag.load_project(projects[choice_num - 1]):
                             break
-                    elif choice_num == len(projects) + 1:
-                        name = input("\n📝 Project name: ").strip()
-                        if name:
-                            domain = input("🏷️  Domain (optional): ").strip() or None
-                            if rag.create_project(name, domain):
-                                if rag.load_project(name):
-                                    break
-                    elif choice_num == len(projects) + 2:
-                        rag.print_status()
-                        input("\nPress Enter to continue...")
-                        continue
-                    elif choice_num == len(projects) + 3:
-                        print("\n👋 Goodbye!")
-                        return
+                        elif choice_num == len(projects) + 3:
+                            print("👋 Goodbye!")
+                            return
                 except ValueError:
                     print("❌ Invalid input")
                     continue
             else:
-                # No projects
-                name = input("\n📝 Create new project (name): ").strip()
+                name = input("📝 Create new project (name): ").strip()
                 if name:
-                    domain = input("🏷️  Domain (optional): ").strip() or None
+                    domain = input("🏷️   Domain (optional): ").strip() or None
                     if rag.create_project(name, domain):
                         if rag.load_project(name):
                             break
-        
+
         except KeyboardInterrupt:
-            print("\n\n⚠️  Interrupted")
+            print("⚠️   Interrupted")
             return
         except Exception as e:
-            print(f"\n❌ Error: {e}")
+            print(f"❌ Error: {e}")
             continue
-    
+
     # PDF Management
-    print("\n" + "="*70)
+    print("\n" + "=" * 70)
+
+class OptimizedConfig:
+    """Optimized configuration with performance-first defaults"""
+
+    # API Keys
+    GROQ_API_KEY: str = field(default_factory=lambda: os.getenv("GROQ_API_KEY", ""))
+    HF_TOKEN: str = field(default_factory=lambda: os.getenv("HF_TOKEN", ""))
+
+    # API Endpoints
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    GROQ_API_URL: str = "https://api.groq.com/openai/v1/chat/completions"
+
+    # Optimized Model Configuration
+    GROQ_MODEL: str = "llama-3.1-8b-instant"
+    OLLAMA_MODEL: str = "llama3.2:3b"
+    EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
+    RERANKER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+    # Performance Settings
+    CHUNK_SIZE: int = 600
+    CHUNK_OVERLAP: int = 100
+    MAX_CHUNKS_FOR_CONTEXT: int = 5
+    BATCH_SIZE: int = 64
+    MAX_WORKERS: int = 4
+
+    # FAISS Settings
+    FAISS_HNSW_M: int = 16
+    FAISS_EF_CONSTRUCTION: int = 100
+    FAISS_EF_SEARCH: int = 50
+
+    # Cache Settings
+    CACHE_DURATION_HOURS: int = 24
+    MAX_CACHE_ENTRIES: int = 100
+
+    # Storage
+    PROJECT_DATA_DIR: str = "rags/projects"
+    CACHE_DIR: str = "rags/cache"
+    USAGE_TRACKING_FILE: str = ".api_usage.json"
+
+    # API Limits
+    GROQ_REQUESTS_PER_MINUTE: int = 30
+    OLLAMA_REQUESTS_PER_MINUTE: int = 60
+    DAILY_TOKEN_LIMIT: int = 50000
+    MAX_TOKENS_PER_REQUEST: int = 800
+
+    # Feature Toggles
+    ENABLE_REMOTE_APIS: bool = field(default_factory=lambda: os.getenv("ENABLE_REMOTE_APIS", "1") != "0")
+    ENABLE_RERANKING: bool = True
+    USE_FLOAT16: bool = True
+
+class OptimizedRAGService:
+    ...
     print("📚 DOCUMENT MANAGEMENT")
     print("="*70)
     
