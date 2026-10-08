@@ -1,0 +1,25 @@
+# Render Blueprint for the RAG Platform API.
+# One free web service, Dockerfile-based. Document ingestion runs via
+# FastAPI BackgroundTasks in this same process - no separate worker service
+# (see the hosting plan for why: a second service doesn't fit a free tier).
+#
+# Everything below is infra shape only. Actual secrets (API keys, DB URLs)
+# are NOT set here - add them as environment variables in the Render
+# dashboard for this service, matching .env.example.
+
+services:
+  - type: web
+    name: rag-platform-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      # Everything else (JWT_SECRET, DATABASE_URL, REDIS_URL, QDRANT_URL,
+      # QDRANT_API_KEY, S3_*, GROQ_API_KEY, HF_API_TOKEN, TAVILY_API_KEY,
+      # ALLOWED_ORIGINS, ...) - see .env.example for the full list - must be
+      # set as secrets in the Render dashboard, not committed here.

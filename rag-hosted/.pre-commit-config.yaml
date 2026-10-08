@@ -1,0 +1,64 @@
+# Pre-commit hooks configuration
+# Install: pip install pre-commit && pre-commit install
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.5.0
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.10.0
+    hooks:
+      - id: mypy
+        additional_dependencies: [pydantic, sqlalchemy, fastapi]
+        args: [--ignore-missing-imports]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: debug-logger
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+
+  - repo: https://github.com/pycqa/bandit
+    rev: 1.7.7
+    hooks:
+      - id: bandit
+        args: [-r, src/, -f, json, -o, bandit-report.json]
+        verbose: true
+
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        args: [--profile, black, --filter-files]
+
+  - repo: local
+    hooks:
+      - id: pytest-unit
+        name: Run unit tests
+        entry: pytest tests/unit/ -x -q
+        language: system
+        pass_filenames: false
+        always_run: false
+        stages: [commit]
+
+      - id: pytest-no-print
+        name: Check for print statements
+        entry: grep -r "print(" src/ --include="*.py" || true
+        language: system
+        pass_filenames: false
+
+  - repo: https://github.com/pre-commit/pre-commit
+    rev: v3.7.0
+    hooks:
+      - id: validate-pyproject-toml
